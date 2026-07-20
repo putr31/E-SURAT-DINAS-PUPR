@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Surat | Dinas PUPR</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind Config for PUPR Color Palettes -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pupr: {
+                            blue: '#0F2C59',
+                            darkBlue: '#071A30',
+                            yellow: '#FFC436',
+                            lightYellow: '#FFF0CE',
+                            accent: '#38E54D',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Alpine.js for interactive state management -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Chart.js for Dashboard Visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome for Premium Government Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar for premium touch */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden" x-data="puprApp()">
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-72 bg-pupr-darkBlue text-white flex-shrink-0 flex flex-col justify-between hidden md:flex border-r border-slate-800 transition-all duration-300">
+            <div>
+                <!-- Brand Logo PUPR -->
+                <div class="p-6 bg-pupr-blue flex items-center space-x-3 border-b border-slate-800">
+                    <div class="w-10 h-10 bg-white p-1 rounded-lg flex items-center justify-center shadow-md">
+                        <img src="https://1.bp.blogspot.com/-TVV7-GD2ZBE/YGyIdspEYbI/AAAAAAAACVU/cC3OgG3YrJ4WZ2yCcviR1R7ZOFE6VCzvQCNcBGAsYHQ/s2048/Kementerian%2BPekerjaan%2BUmum%2Bdan%2BPerumahan%2BRakyat.png" alt="Logo PUPR" class="w-full h-full object-contain">
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-base tracking-wider text-pupr-yellow">DINAS PUPR</h1>
+                        <p class="text-xs text-slate-300 font-medium">Kabupaten / Kota</p>
+                    </div>
+                </div>
+
+                <!-- Instansi Badge -->
+                <div class="px-6 py-4 bg-slate-900 border-b border-slate-800/60 flex items-center space-x-3">
+                    <div class="p-2 bg-slate-800 rounded-md">
+                        <i class="fa-solid fa-building text-slate-400"></i>
+                    </div>
+                    <div class="text-xs">
+                        <p class="text-slate-400 font-medium">Bagian Kerja</p>
+                        <p class="font-semibold text-white">Sekretariat Umum (Umum)</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Links -->
+                <nav class="p-4 space-y-1.5">
+                    <p class="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">MENU UTAMA</p>
+                    
+                    <!-- Dashboard -->
+                    <button @click="currentPage = 'dashboard'" 
+                            :class="currentPage === 'dashboard' ? 'bg-pupr-yellow text-pupr-darkBlue font-bold shadow-md' : 'text-slate-300 hover:bg-slate-800 hover:text-white'"
+                            class="w-full flex items-center px-4 py-3 rounded-xl transition duration-200 group text-left">
+                        <i class="fa-solid fa-chart-line w-6 text-lg" :class="currentPage === 'dashboard' ? 'text-pupr-darkBlue' : 'text-slate-400 group-hover:text-white'"></i>
+                        <span class="text-sm">Dashboard Utama</span>
+                    </button>
+
+                    <!-- Data Surat Masuk -->
+                    <button @click="currentPage = 'surat-masuk'" 
+                            :class="currentPage === 'surat-masuk' ? 'bg-pupr-yellow text-pupr-darkBlue font-bold shadow-md' : 'text-slate-300 hover:bg-slate-800 hover:text-white'"
+                            class="w-full flex items-center px-4 py-3 rounded-xl transition duration-200 group text-left">
+                        <div class="relative w-6">
+                            <i class="fa-solid fa-envelope-open-text text-lg" :class="currentPage === 'surat-masuk' ? 'text-pupr-darkBlue' : 'text-slate-400 group-hover:text-white'"></i>
+                            <span class="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold rounded-full h-4 w-4 flex items-center justify-center animate-pulse" x-text="suratList.length"></span>
+                        </div>
+                        <span class="text-sm ml-1">Data Surat Masuk</span>
+                    </button>
+
+                    <!-- Pencarian & Filter -->
+                    <button @click="currentPage = 'pencarian'" 
+                            :class="currentPage === 'pencarian' ? 'bg-pupr-yellow text-pupr-darkBlue font-bold shadow-md' : 'text-slate-300 hover:bg-slate-800 hover:text-white'"
+                            class="w-full flex items-center px-4 py-3 rounded-xl transition duration-200 group text-left">
+                        <i class="fa-solid fa-magnifying-glass w-6 text-lg" :class="currentPage === 'pencarian' ? 'text-pupr-darkBlue' : 'text-slate-400 group-hover:text-white'"></i>
+                        <span class="text-sm">Pencarian & Filter</span>
+                    </button>
+                    
+                    <p class="px-3 pt-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">BANTUAN & UTILITY</p>
+                    
+                    <!-- Panduan -->
+                    <a href="#" class="w-full flex items-center px-4 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition duration-200 group text-sm">
+                        <i class="fa-solid fa-circle-info w-6 text-slate-400 group-hover:text-white"></i>
+                        Panduan Pengguna
+                    </a>
+                </nav>
+            </div>
+
+            <!-- Profile Info Footer -->
+            <div class="p-4 border-t border-slate-800 bg-slate-900/50">
+                <div class="flex items-center space-x-3 p-2 rounded-xl bg-slate-900">
+                    <img src="https://placehold.co/100x100/FFC436/071A30?text=PUPR" alt="User Avatar" class="w-9 h-9 rounded-full border-2 border-pupr-yellow">
+                    <div class="overflow-hidden">
+                        <h4 class="text-xs font-bold text-white truncate">Ir. Heri Kurniawan, M.T.</h4>
+                        <span class="text-[10px] text-slate-400 block truncate">NIP. 19780512 200501 1 003</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTAINER -->
+        <main class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+            
+            <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shadow-sm sticky top-0 z-30">
+                <!-- Mobile Navigation Menu Toggle -->
+                <div class="flex items-center space-x-4 md:space-x-0">
+                    <button class="md:hidden text-pupr-darkBlue text-2xl focus:outline-none" @click="mobileMenuOpen = !mobileMenuOpen">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <!-- Logo for Mobile View -->
+                    <div class="flex items-center space-x-2 md:hidden">
+                        <div class="w-8 h-8 bg-white rounded flex items-center justify-center shadow-sm">
+                            <img src="https://1.bp.blogspot.com/-TVV7-GD2ZBE/YGyIdspEYbI/AAAAAAAACVU/cC3OgG3YrJ4WZ2yCcviR1R7ZOFE6VCzvQCNcBGAsYHQ/s2048/Kementerian%2BPekerjaan%2BUmum%2Bdan%2BPerumahan%2BRakyat.png" alt="Logo PUPR" class="w-full h-full object-contain p-0.5">
+                        </div>
+                        <h1 class="font-black text-sm text-pupr-darkBlue tracking-tight">E-SURAT PUPR</h1>
+                    </div>
+                    
+                    <!-- Search Quick Guide -->
+                    <div class="hidden sm:flex items-center space-x-2 text-slate-400 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 text-xs">
+                        <i class="fa-solid fa-keyboard"></i>
+                        <span>Sistem Pengarsipan Surat Masuk Terpadu</span>
+                    </div>
+                </div>
+
+                <!-- Right Action Bar -->
+                <div class="flex items-center space-x-4">
+                    <!-- Notification Badge -->
+                    <div class="relative" x-data="{ open: false }">
+                        <button @click="open = !open" class="p-2 text-slate-600 hover:text-pupr-darkBlue bg-slate-100 rounded-full transition relative focus:outline-none">
+                            <i class="fa-solid fa-bell text-lg"></i>
+                            <span class="absolute top-1.5 right-1.5 bg-red-500 h-2 w-2 rounded-full"></span>
+                        </button>
+                        <!-- Dropdown -->
+                        <div x-show="open" @click.away="open = false" class="absolute right-0 mt-3 w-80 bg-white rounded-xl shadow-xl border border-slate-100 py-2 z-50 text-slate-800" style="display: none;">
+                            <div class="px-4 py-2 border-b border-slate-100 font-bold text-sm text-slate-700 flex justify-between items-center">
+                                <span>Notifikasi Terbaru</span>
+                                <span class="bg-red-100 text-red-600 text-[10px] px-2 py-0.5 rounded-full">Baru</span>
+                            </div>
+                            <div class="divide-y divide-slate-100 max-h-64 overflow-y-auto text-xs">
+                                <a href="#" class="block p-4 hover:bg-slate-50 transition">
+                                    <p class="font-semibold text-slate-800">Surat Mendesak dari Setda Provinsi</p>
+                                    <p class="text-slate-500 text-[10px] mt-1">Perihal: Anggaran Pembangunan Infrastruktur</p>
+                                    <span class="text-[9px] text-pupr-blue font-semibold mt-2 block">10 Menit yang lalu</span>
+                                </a>
+                                <a href="#" class="block p-4 hover:bg-slate-50 transition">
+                                    <p class="font-semibold text-slate-800">Disposisi Kepala Dinas Selesai</p>
+                                    <p class="text-slate-500 text-[10px] mt-1">Surat No: 023/PUPR/V/2026 telah ditandatangani</p>
+                                    <span class="text-[9px] text-pupr-blue font-semibold mt-2 block">2 Jam yang lalu</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Profile Quick Bar -->
+                    <div class="flex items-center space-x-2 border-l pl-4 border-slate-200">
+                        <div class="text-right hidden xl:block">
+                            <p class="text-xs font-bold text-slate-800">Ir. Heri Kurniawan, M.T.</p>
+                            <p class="text-[10px] text-slate-500">Kepala Bidang Administrasi</p>
+                        </div>
+                        <img src="https://placehold.co/100x100/FFC436/071A30?text=PUPR" alt="User Profile" class="w-9 h-9 rounded-full shadow-sm bg-pupr-yellow">
+                    </div>
+                </div>
+            </header>
+
+            <!-- MOBILE SIDEBAR DRAWER -->
+            <div x-show="mobileMenuOpen" class="fixed inset-0 z-50 flex md:hidden" style="display: none;">
+                <!-- Backdrop -->
+                <div @click="mobileMenuOpen = false" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"></div>
+                <!-- Content -->
+                <div class="relative flex-1 flex flex-col max-w-xs w-full bg-pupr-darkBlue text-white pt-5 pb-4">
+                    <div class="absolute top-0 right-0 -mr-12 pt-2">
+                        <button @click="mobileMenuOpen = false" class="ml-1 flex items-center justify-center h-10 w-10 rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white">
+                            <i class="fa-solid fa-xmark text-white text-xl"></i>
+                        </button>
+                    </div>
+                    <!-- Brand -->
+                    <div class="flex-shrink-0 flex items-center px-4 space-x-3 border-b border-slate-800 pb-5">
+                        <div class="w-9 h-9 bg-white rounded flex items-center justify-center">
+                            <img src="https://1.bp.blogspot.com/-TVV7-GD2ZBE/YGyIdspEYbI/AAAAAAAACVU/cC3OgG3YrJ4WZ2yCcviR1R7ZOFE6VCzvQCNcBGAsYHQ/s2048/Kementerian%2BPekerjaan%2BUmum%2Bdan%2BPerumahan%2BRakyat.png" alt="Logo PUPR" class="w-full h-full object-contain p-1">
+                        </div>
+                        <div>
+                            <h1 class="font-extrabold text-sm tracking-wider text-pupr-yellow">DINAS PUPR</h1>
+                            <p class="text-[10px] text-slate-300">Aplikasi Administrasi Surat</p>
+                        </div>
+                    </div>
+                    <!-- Navigation Mobile -->
+                    <div class="mt-5 flex-1 h-0 overflow-y-auto">
+                        <nav class="px-2 space-y-1">
+                            <button @click="currentPage = 'dashboard'; mobileMenuOpen = false" 
+                                    :class="currentPage === 'dashboard' ? 'bg-pupr-yellow text-pupr-darkBlue font-bold' : 'text-slate-300 hover:bg-slate-800'"
+                                    class="w-full flex items-center px-4 py-3 rounded-lg text-sm text-left font-medium transition duration-150">
+                                <i class="fa-solid fa-chart-line w-6 text-lg"></i>
+                                Dashboard Utama
+                            </button>
+                            <button @click="currentPage = 'surat-masuk'; mobileMenuOpen = false" 
+                                    :class="currentPage === 'surat-masuk' ? 'bg-pupr-yellow text-pupr-darkBlue font-bold' : 'text-slate-300 hover:bg-slate-800'"
+                                    class="w-full flex items-center px-4 py-3 rounded-lg text-sm text-left font-medium transition duration-150">
+                                <i class="fa-solid fa-envelope-open-text w-6 text-lg"></i>
+                                Data Surat Masuk
+                            </button>
+                            <button @click="currentPage = 'pencarian'; mobileMenuOpen = false" 
+                                    :class="currentPage === 'pencarian' ? 'bg-pupr-yellow text-pupr-darkBlue font-bold' : 'text-slate-300 hover:bg-slate-800'"
+                                    class="w-full flex items-center px-4 py-3 rounded-lg text-sm text-left font-medium transition duration-150">
+                                <i class="fa-solid fa-magnifying-glass w-6 text-lg"></i>
+                                Pencarian & Filter
+                            </button>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTENT BODY: ROUTER VIA ALPINE STATE -->
+            <div class="p-6 flex-1 bg-slate-50">
+
+                <!-- 1. VIEW DASHBOARD -->
+                <div x-show="currentPage === 'dashboard'" x-transition:enter="transition ease-out duration-300" class="space-y-6">
+                    <!-- Title Section -->
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800 tracking-tight">Dashboard Ringkasan</h2>
+                            <p class="text-slate-500 text-sm">Visualisasi data dan pengawasan lalu lintas surat dinas masuk PUPR.</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button @click="openAddModal()" class="bg-pupr-blue hover:bg-pupr-darkBlue text-white font-bold text-xs px-4 py-2.5 rounded-lg transition shadow-md flex items-center space-x-2">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>Input Surat Masuk</span>
+                            </button>
+                            <button @click="currentPage = 'pencarian'" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-lg transition flex items-center space-x-2">
+                                <i class="fa-solid fa-filter"></i>
+                                <span>Filter Lanjutan</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Statistics Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                        <!-- Card 1 -->
+                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center space-x-4 relative overflow-hidden group hover:shadow-md transition">
+                            <div class="p-4 bg-blue-50 text-pupr-blue rounded-xl">
+                                <i class="fa-solid fa-envelope text-2xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Total Surat Masuk</p>
+                                <h3 class="text-2xl font-bold text-slate-800 mt-1" x-text="suratList.length">0</h3>
+                                <p class="text-[10px] text-green-600 font-semibold mt-1 flex items-center">
+                                    <i class="fa-solid fa-arrow-trend-up mr-1"></i> +12% minggu ini
+                                </p>
+                            </div>
+                            <div class="absolute right-0 bottom-0 opacity-10 transform translate-x-2 translate-y-2 group-hover:scale-110 transition duration-300">
+                                <i class="fa-solid fa-envelope text-8xl text-pupr-blue"></i>
+                            </div>
+                        </div>
+
+                        <!-- Card 2 -->
+                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center space-x-4 relative overflow-hidden group hover:shadow-md transition">
+                            <div class="p-4 bg-amber-50 text-amber-500 rounded-xl">
+                                <i class="fa-solid fa-arrows-spin text-2xl animate-spin-slow"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Dalam Proses</p>
+                                <h3 class="text-2xl font-bold text-slate-800 mt-1" x-text="suratList.filter(s => s.status === 'Proses').length">0</h3>
+                                <p class="text-[10px] text-amber-600 font-semibold mt-1">Butuh disposisi pimpinan</p>
+                            </div>
+                            <div class="absolute right-0 bottom-0 opacity-10 transform translate-x-2 translate-y-2 group-hover:scale-110 transition duration-300">
+                                <i class="fa-solid fa-arrows-spin text-8xl text-amber-500"></i>
+                            </div>
+                        </div>
+
+                        <!-- Card 3 -->
+                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center space-x-4 relative overflow-hidden group hover:shadow-md transition">
+                            <div class="p-4 bg-green-50 text-green-500 rounded-xl">
+                                <i class="fa-solid fa-circle-check text-2xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Surat Selesai</p>
+                                <h3 class="text-2xl font-bold text-slate-800 mt-1" x-text="suratList.filter(s => s.status === 'Selesai').length">0</h3>
+                                <p class="text-[10px] text-green-600 font-semibold mt-1">Telah diarsip / ditindak</p>
+                            </div>
+                            <div class="absolute right-0 bottom-0 opacity-10 transform translate-x-2 translate-y-2 group-hover:scale-110 transition duration-300">
+                                <i class="fa-solid fa-circle-check text-8xl text-green-500"></i>
+                            </div>
+                        </div>
+
+                        <!-- Card 4 -->
+                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center space-x-4 relative overflow-hidden group hover:shadow-md transition">
+                            <div class="p-4 bg-purple-50 text-purple-600 rounded-xl">
+                                <i class="fa-solid fa-share-nodes text-2xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Surat Disposisi</p>
+                                <h3 class="text-2xl font-bold text-slate-800 mt-1" x-text="suratList.filter(s => s.status === 'Disposisi').length">0</h3>
+                                <p class="text-[10px] text-purple-600 font-semibold mt-1">Diteruskan ke bidang terkait</p>
+                            </div>
+                            <div class="absolute right-0 bottom-0 opacity-10 transform translate-x-2 translate-y-2 group-hover:scale-110 transition duration-300">
+                                <i class="fa-solid fa-share-nodes text-8xl text-purple-500"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart & Distribution -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Chart Card -->
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 lg:col-span-2 flex flex-col justify-between">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-bold text-slate-800 text-sm">Grafik Masuk Bulanan (2026)</h3>
+                                <div class="px-3 py-1 bg-slate-100 text-slate-600 text-xs rounded-full font-semibold">Tahun Anggaran 2026</div>
+                            </div>
+                            <div class="relative h-64 flex items-center justify-center">
+                                <canvas id="suratChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Sifat Surat Distribution Badge -->
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+                            <h3 class="font-bold text-slate-800 text-sm mb-4">Persentase Sifat Surat</h3>
+                            
+                            <div class="space-y-4 flex-1 flex flex-col justify-center">
+                                <!-- Penting -->
+                                <div>
+                                    <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                                        <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-red-500 mr-2"></span>Penting</span>
+                                        <span x-text="calcPct('Penting') + '%'"></span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                        <div class="bg-red-500 h-full transition-all duration-500" :style="'width: ' + calcPct('Penting') + '%'"></div>
+                                    </div>
+                                </div>
+                                <!-- Sangat Segera -->
+                                <div>
+                                    <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                                        <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-orange-500 mr-2"></span>Sangat Segera</span>
+                                        <span x-text="calcPct('Sangat Segera') + '%'"></span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                        <div class="bg-orange-500 h-full transition-all duration-500" :style="'width: ' + calcPct('Sangat Segera') + '%'"></div>
+                                    </div>
+                                </div>
+                                <!-- Biasa -->
+                                <div>
+                                    <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                                        <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-blue-500 mr-2"></span>Biasa</span>
+                                        <span x-text="calcPct('Biasa') + '%'"></span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                        <div class="bg-blue-500 h-full transition-all duration-500" :style="'width: ' + calcPct('Biasa') + '%'"></div>
+                                    </div>
+                                </div>
+                                <!-- Rahasia -->
+                                <div>
+                                    <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                                        <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-purple-500 mr-2"></span>Rahasia</span>
+                                        <span x-text="calcPct('Rahasia') + '%'"></span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                        <div class="bg-purple-500 h-full transition-all duration-500" :style="'width: ' + calcPct('Rahasia') + '%'"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity Table -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 text-sm">Aktivitas Surat Masuk Terbaru</h3>
+                            <button @click="currentPage = 'surat-masuk'" class="text-pupr-blue hover:text-pupr-darkBlue font-semibold text-xs transition flex items-center space-x-1">
+                                <span>Lihat Semua Surat</span>
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-100">
+                                        <th class="px-6 py-4">No. Agenda</th>
+                                        <th class="px-6 py-4">Tanggal Terima</th>
+                                        <th class="px-6 py-4">Asal Instansi</th>
+                                        <th class="px-6 py-4">Perihal</th>
+                                        <th class="px-6 py-4">Sifat</th>
+                                        <th class="px-6 py-4">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-xs text-slate-700">
+                                    <template x-for="(surat, index) in suratList.slice(0, 4)" :key="surat.id">
+                                        <tr class="hover:bg-slate-50 transition cursor-pointer" @click="viewSuratDetail(surat)">
+                                            <td class="px-6 py-4 font-bold text-slate-900" x-text="surat.agenda"></td>
+                                            <td class="px-6 py-4" x-text="formatDate(surat.tanggalTerima)"></td>
+                                            <td class="px-6 py-4 font-semibold text-slate-800" x-text="surat.asal"></td>
+                                            <td class="px-6 py-4 max-w-xs truncate" x-text="surat.perihal"></td>
+                                            <td class="px-6 py-4">
+                                                <span :class="getSifatBadge(surat.sifat)" class="px-2.5 py-1 rounded-full text-[10px] font-bold" x-text="surat.sifat"></span>
+                                            </td>
+                                            <td class="px-6 py-4">
+                                                <span :class="getStatusBadge(surat.status)" class="px-2.5 py-1 rounded-full text-[10px] font-bold" x-text="surat.status"></span>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. VIEW DATA SURAT MASUK -->
+                <div x-show="currentPage === 'surat-masuk'" x-transition:enter="transition ease-out duration-300" class="space-y-6">
+                    <!-- Title Section -->
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800 tracking-tight">Manajemen Surat Masuk</h2>
+                            <p class="text-slate-500 text-sm">Lihat, edit, hapus, disposisikan, dan kelola semua arsip surat dinas masuk.</p>
+                        </div>
+                        <button @click="openAddModal()" class="bg-pupr-blue hover:bg-pupr-darkBlue text-white font-bold text-xs px-4 py-2.5 rounded-lg transition shadow-md flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Tambah Surat Masuk Baru</span>
+                        </button>
+                    </div>
+
+                    <!-- Search & Stats Quick Filters inside Data Table -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex flex-col md:flex-row gap-3 items-center justify-between">
+                        <!-- Live text search within mail page -->
+                        <div class="relative w-full md:w-96">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" x-model="searchTermMail" placeholder="Cari Agenda, Nomor Surat, atau Asal..." 
+                                   class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue focus:bg-white transition">
+                        </div>
+
+                        <!-- Status filter shortcut pills -->
+                        <div class="flex flex-wrap gap-1.5 w-full md:w-auto">
+                            <button @click="statusMailFilter = 'All'" :class="statusMailFilter === 'All' ? 'bg-pupr-blue text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                                Semua (<span x-text="suratList.length"></span>)
+                            </button>
+                            <button @click="statusMailFilter = 'Proses'" :class="statusMailFilter === 'Proses' ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                                Proses (<span x-text="suratList.filter(s => s.status === 'Proses').length"></span>)
+                            </button>
+                            <button @click="statusMailFilter = 'Disposisi'" :class="statusMailFilter === 'Disposisi' ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                                Disposisi (<span x-text="suratList.filter(s => s.status === 'Disposisi').length"></span>)
+                            </button>
+                            <button @click="statusMailFilter = 'Selesai'" :class="statusMailFilter === 'Selesai' ? 'bg-green-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                                Selesai (<span x-text="suratList.filter(s => s.status === 'Selesai').length"></span>)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Main Dynamic Table -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-100">
+                                        <th class="px-6 py-4">No. Agenda</th>
+                                        <th class="px-6 py-4">No. Surat / Tgl Surat</th>
+                                        <th class="px-6 py-4">Asal Surat / Pengirim</th>
+                                        <th class="px-6 py-4">Perihal</th>
+                                        <th class="px-6 py-4">Sifat / Lampiran</th>
+                                        <th class="px-6 py-4">Status</th>
+                                        <th class="px-6 py-4 text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-xs text-slate-700">
+                                    <template x-for="(surat, index) in filteredMailList" :key="surat.id">
+                                        <tr class="hover:bg-slate-50/80 transition">
+                                            <!-- Agenda -->
+                                            <td class="px-6 py-4 font-bold text-slate-900" x-text="surat.agenda"></td>
+                                            
+                                            <!-- No & Tgl Surat -->
+                                            <td class="px-6 py-4">
+                                                <p class="font-semibold text-slate-800" x-text="surat.noSurat"></p>
+                                                <p class="text-[10px] text-slate-500 mt-0.5" x-text="'Tgl: ' + formatDate(surat.tanggalSurat)"></p>
+                                            </td>
+
+                                            <!-- Pengirim -->
+                                            <td class="px-6 py-4 font-semibold text-slate-800" x-text="surat.asal"></td>
+
+                                            <!-- Perihal -->
+                                            <td class="px-6 py-4 max-w-xs truncate" x-text="surat.perihal"></td>
+
+                                            <!-- Sifat & Lampiran -->
+                                            <td class="px-6 py-4">
+                                                <span :class="getSifatBadge(surat.sifat)" class="px-2 py-0.5 rounded-full text-[10px] font-bold block w-max mb-1" x-text="surat.sifat"></span>
+                                                <span class="text-[10px] text-slate-500 font-medium flex items-center">
+                                                    <i class="fa-solid fa-paperclip mr-1"></i> 
+                                                    <span x-text="surat.lampiran ? surat.lampiran + ' Berkas' : 'Tidak Ada'"></span>
+                                                </span>
+                                            </td>
+
+                                            <!-- Status -->
+                                            <td class="px-6 py-4">
+                                                <span :class="getStatusBadge(surat.status)" class="px-2.5 py-1 rounded-full text-[10px] font-bold" x-text="surat.status"></span>
+                                            </td>
+
+                                            <!-- Actions -->
+                                            <td class="px-6 py-4 text-center">
+                                                <div class="flex items-center justify-center space-x-1.5">
+                                                    <!-- Detail Button -->
+                                                    <button @click="viewSuratDetail(surat)" title="Lihat Detail & Disposisi" class="p-2 text-slate-500 hover:text-pupr-blue hover:bg-slate-100 rounded-lg transition">
+                                                        <i class="fa-solid fa-eye text-sm"></i>
+                                                    </button>
+                                                    <!-- Delete Button -->
+                                                    <button @click="deleteSurat(surat.id)" title="Hapus Surat" class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                                                        <i class="fa-solid fa-trash-can text-sm"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                    
+                                    <!-- Empty State Table -->
+                                    <template x-if="filteredMailList.length === 0">
+                                        <tr>
+                                            <td colspan="7" class="text-center py-12 text-slate-400">
+                                                <div class="flex flex-col items-center justify-center space-y-2">
+                                                    <i class="fa-solid fa-envelope-open text-4xl text-slate-300"></i>
+                                                    <p class="font-bold text-slate-500">Tidak ada data surat masuk ditemukan</p>
+                                                    <p class="text-xs text-slate-400">Gunakan kata kunci pencarian atau ganti filter kategori.</p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. VIEW PENCARIAN & FILTER -->
+                <div x-show="currentPage === 'pencarian'" x-transition:enter="transition ease-out duration-300" class="space-y-6">
+                    <!-- Title Section -->
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800 tracking-tight">Pencarian & Filter Lanjutan</h2>
+                        <p class="text-slate-500 text-sm">Gunakan panel penyaringan di bawah ini untuk mencari dokumen surat secara spesifik.</p>
+                    </div>
+
+                    <!-- Advanced Filter Panel Card -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            
+                            <!-- Search Query -->
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Kata Kunci Utama</label>
+                                <div class="relative">
+                                    <i class="fa-solid fa-keyboard absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 text-xs"></i>
+                                    <input type="text" x-model="searchFilter.keyword" placeholder="No. Surat, Agenda, Perihal..." 
+                                           class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue focus:bg-white transition">
+                                </div>
+                            </div>
+
+                            <!-- Sifat Surat Filter -->
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Sifat Surat</label>
+                                <select x-model="searchFilter.sifat" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue focus:bg-white transition">
+                                    <option value="All">Semua Sifat</option>
+                                    <option value="Biasa">Biasa</option>
+                                    <option value="Penting">Penting</option>
+                                    <option value="Sangat Segera">Sangat Segera</option>
+                                    <option value="Rahasia">Rahasia</option>
+                                </select>
+                            </div>
+
+                            <!-- Status Tindak Lanjut -->
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Status Surat</label>
+                                <select x-model="searchFilter.status" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue focus:bg-white transition">
+                                    <option value="All">Semua Status</option>
+                                    <option value="Proses">Dalam Proses</option>
+                                    <option value="Disposisi">Terdisposisi</option>
+                                    <option value="Selesai">Selesai / Selesai Tindak</option>
+                                </select>
+                            </div>
+
+                            <!-- Pengirim / Asal Instansi -->
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Pengirim / Instansi</label>
+                                <input type="text" x-model="searchFilter.asal" placeholder="Ketik instansi pengirim..." 
+                                       class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue focus:bg-white transition">
+                            </div>
+
+                            <!-- Tanggal Awal Terima -->
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Tanggal Mulai</label>
+                                <input type="date" x-model="searchFilter.startDate" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue focus:bg-white transition">
+                            </div>
+
+                            <!-- Tanggal Akhir Terima -->
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Tanggal Selesai</label>
+                                <input type="date" x-model="searchFilter.endDate" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue focus:bg-white transition">
+                            </div>
+                            
+                            <!-- Action Filters Buttons -->
+                            <div class="flex items-end justify-start space-x-2 lg:col-span-2">
+                                <button @click="resetFilters()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-lg transition flex items-center space-x-1">
+                                    <i class="fa-solid fa-rotate"></i>
+                                    <span>Reset Filter</span>
+                                </button>
+                                <button @click="exportReport()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-pupr-darkBlue font-bold text-xs rounded-lg transition shadow-sm flex items-center space-x-1.5">
+                                    <i class="fa-solid fa-file-pdf"></i>
+                                    <span>Cetak Laporan</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filtered Search Results Table -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-600">Hasil Pencarian: <span x-text="advancedFilteredList.length">0</span> data ditemukan</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-100">
+                                        <th class="px-6 py-4">No. Agenda</th>
+                                        <th class="px-6 py-4">No. Surat</th>
+                                        <th class="px-6 py-4">Asal Instansi</th>
+                                        <th class="px-6 py-4">Sifat / Urgensi</th>
+                                        <th class="px-6 py-4">Tgl Terima</th>
+                                        <th class="px-6 py-4">Status</th>
+                                        <th class="px-6 py-4 text-center">Tindakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-xs text-slate-700">
+                                    <template x-for="surat in advancedFilteredList" :key="surat.id">
+                                        <tr class="hover:bg-slate-50/80 transition">
+                                            <td class="px-6 py-4 font-bold text-slate-900" x-text="surat.agenda"></td>
+                                            <td class="px-6 py-4">
+                                                <p class="font-semibold text-slate-800" x-text="surat.noSurat"></p>
+                                                <p class="text-[10px] text-slate-500 mt-0.5" x-text="'Tgl: ' + formatDate(surat.tanggalSurat)"></p>
+                                            </td>
+                                            <td class="px-6 py-4 font-semibold text-slate-800" x-text="surat.asal"></td>
+                                            <td class="px-6 py-4">
+                                                <span :class="getSifatBadge(surat.sifat)" class="px-2 py-0.5 rounded-full text-[10px] font-bold block w-max" x-text="surat.sifat"></span>
+                                            </td>
+                                            <td class="px-6 py-4" x-text="formatDate(surat.tanggalTerima)"></td>
+                                            <td class="px-6 py-4">
+                                                <span :class="getStatusBadge(surat.status)" class="px-2.5 py-1 rounded-full text-[10px] font-bold" x-text="surat.status"></span>
+                                            </td>
+                                            <td class="px-6 py-4 text-center">
+                                                <button @click="viewSuratDetail(surat)" class="p-2 text-slate-500 hover:text-pupr-blue hover:bg-slate-100 rounded-lg transition">
+                                                    <i class="fa-solid fa-eye text-sm"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                    
+                                    <!-- Empty State Pencarian -->
+                                    <template x-if="advancedFilteredList.length === 0">
+                                        <tr>
+                                            <td colspan="7" class="text-center py-12 text-slate-400">
+                                                <div class="flex flex-col items-center justify-center space-y-2">
+                                                    <i class="fa-solid fa-magnifying-glass-chart text-4xl text-slate-300"></i>
+                                                    <p class="font-bold text-slate-500">Tidak ada surat cocok dengan pencarian dinamis</p>
+                                                    <p class="text-xs text-slate-400">Silakan sesuaikan parameter pencarian atau filter Anda.</p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer Hak Cipta -->
+            <footer class="bg-white border-t border-slate-200 p-6 text-center text-xs text-slate-500 mt-auto">
+                <p class="font-medium">Sistem Pengarsipan & Disposisi Surat Masuk Terpadu (E-Surat v2.0)</p>
+                <p class="mt-1">&copy; 2026 Dinas Pekerjaan Umum dan Penataan Ruang (PUPR). Seluruh Hak Cipta Dilindungi.</p>
+            </footer>
+
+        </main>
+    </div>
+
+    <!-- MODAL 1: ADD SURAT MASUK MODAL -->
+    <div x-show="showAddModal" class="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden overflow-y-auto" style="display: none;">
+        <!-- Backdrop -->
+        <div @click="showAddModal = false" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"></div>
+        
+        <!-- Modal Content Container -->
+        <div class="relative bg-white rounded-2xl shadow-2xl max-w-2xl w-full mx-4 overflow-hidden border border-slate-100 transition-all transform duration-300 flex flex-col max-h-[90vh]">
+            <!-- Header Modal -->
+            <div class="bg-pupr-blue text-white p-5 flex items-center justify-between border-b border-slate-200">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-square-envelope text-xl text-pupr-yellow"></i>
+                    <h3 class="font-bold text-base">Registrasi Surat Masuk Baru</h3>
+                </div>
+                <button @click="showAddModal = false" class="text-white/80 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Form Content -->
+            <form @submit.prevent="submitSurat()" class="p-6 space-y-4 overflow-y-auto flex-1 text-slate-700">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- No. Agenda (Auto generated or manual editable) -->
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">No. Agenda *</label>
+                        <input type="text" x-model="newSurat.agenda" required placeholder="Contoh: AGN-PUPR-012"
+                               class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue transition bg-slate-50">
+                    </div>
+                    
+                    <!-- Sifat Surat -->
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Sifat / Urgensi Surat *</label>
+                        <select x-model="newSurat.sifat" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue transition">
+                            <option value="Biasa">Biasa</option>
+                            <option value="Penting">Penting</option>
+                            <option value="Sangat Segera">Sangat Segera</option>
+                            <option value="Rahasia">Rahasia</option>
+                        </select>
+                    </div>
+
+                    <!-- No Surat -->
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Nomor Surat Resmi *</label>
+                        <input type="text" x-model="newSurat.noSurat" required placeholder="Contoh: 100.1.1/204/SEK/2026"
+                               class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue transition">
+                    </div>
+
+                    <!-- Asal Instansi -->
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Asal Instansi / Pengirim *</label>
+                        <input type="text" x-model="newSurat.asal" required placeholder="Contoh: Kementerian PUPR"
+                               class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue transition">
+                    </div>
+
+                    <!-- Tanggal Surat -->
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Tanggal Surat Resmi *</label>
+                        <input type="date" x-model="newSurat.tanggalSurat" required 
+                               class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue transition">
+                    </div>
+
+                    <!-- Tanggal Terima -->
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Tanggal Diterima *</label>
+                        <input type="date" x-model="newSurat.tanggalTerima" required 
+                               class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue transition">
+                    </div>
+
+                    <!-- Lampiran Berkas -->
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Jumlah Lampiran (Berkas)</label>
+                        <input type="number" x-model="newSurat.lampiran" placeholder="Contoh: 2" min="0"
+                               class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue transition">
+                    </div>
+
+                    <!-- Status Awal -->
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Status Awal Alur *</label>
+                        <select x-model="newSurat.status" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue transition">
+                            <option value="Proses">Dalam Proses</option>
+                            <option value="Disposisi">Terdisposisi</option>
+                            <option value="Selesai">Selesai</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Perihal / Ringkasan Isi -->
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Isi Ringkas / Perihal *</label>
+                    <textarea x-model="newSurat.perihal" required rows="3" placeholder="Deskripsikan inti isi atau perihal surat yang masuk..."
+                              class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue transition"></textarea>
+                </div>
+
+                <!-- Catatan Tambahan -->
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-slate-600 uppercase tracking-wide">Keterangan / Catatan Tambahan</label>
+                    <textarea x-model="newSurat.keterangan" rows="2" placeholder="Catatan tambahan seperti nama kurir, berkas fisik dsb..."
+                              class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue transition"></textarea>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-end space-x-2">
+                    <button type="button" @click="showAddModal = false" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-lg transition">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-pupr-blue hover:bg-pupr-darkBlue text-white font-bold text-xs rounded-lg transition shadow-md">Simpan Data Surat</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: DETAIL VIEW & DISPOSISI MODAL -->
+    <div x-show="showDetailModal" class="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden overflow-y-auto" style="display: none;">
+        <!-- Backdrop -->
+        <div @click="showDetailModal = false" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"></div>
+        
+        <!-- Modal Content Container -->
+        <div class="relative bg-white rounded-2xl shadow-2xl max-w-2xl w-full mx-4 overflow-hidden border border-slate-100 transition-all transform duration-300 flex flex-col max-h-[90vh]">
+            <!-- Header Modal -->
+            <div class="bg-pupr-blue text-white p-5 flex items-center justify-between border-b border-slate-200">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-paste text-xl text-pupr-yellow"></i>
+                    <h3 class="font-bold text-base">Detail Surat & Manajemen Disposisi</h3>
+                </div>
+                <button @click="showDetailModal = false" class="text-white/80 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Detail Display Area -->
+            <div class="p-6 overflow-y-auto flex-1 space-y-6 text-slate-700">
+                
+                <!-- Main Grid Info -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">No. Agenda Surat</p>
+                        <p class="text-sm font-bold text-slate-900" x-text="selectedSurat.agenda"></p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Sifat / Urgensi</p>
+                        <span :class="getSifatBadge(selectedSurat.sifat)" class="px-2.5 py-0.5 mt-0.5 inline-block rounded-full text-[10px] font-bold" x-text="selectedSurat.sifat"></span>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Nomor Surat Resmi</p>
+                        <p class="text-xs font-semibold text-slate-800" x-text="selectedSurat.noSurat"></p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Instansi Pengirim</p>
+                        <p class="text-xs font-semibold text-slate-800" x-text="selectedSurat.asal"></p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Tanggal Terbit Surat</p>
+                        <p class="text-xs font-medium text-slate-700" x-text="formatDate(selectedSurat.tanggalSurat)"></p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Tanggal Diterima Sisko</p>
+                        <p class="text-xs font-medium text-slate-700" x-text="formatDate(selectedSurat.tanggalTerima)"></p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Kategori Lampiran</p>
+                        <p class="text-xs font-medium text-slate-700" x-text="selectedSurat.lampiran ? selectedSurat.lampiran + ' Berkas Fisik / Softcopy' : 'Tidak Ada Lampiran'"></p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Status Alur Berkas</p>
+                        <span :class="getStatusBadge(selectedSurat.status)" class="px-2.5 py-0.5 mt-0.5 inline-block rounded-full text-[10px] font-bold" x-text="selectedSurat.status"></span>
+                    </div>
+                </div>
+
+                <!-- Perihal Section -->
+                <div>
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Perihal / Deskripsi Pokok:</p>
+                    <div class="bg-white p-3 border border-slate-200 rounded-lg text-xs leading-relaxed text-slate-800 font-medium">
+                        <p x-text="selectedSurat.perihal"></p>
+                    </div>
+                </div>
+
+                <!-- Keterangan Tambahan -->
+                <div>
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Keterangan / Catatan Tambahan:</p>
+                    <p class="text-xs text-slate-600 italic" x-text="selectedSurat.keterangan || 'Tidak ada catatan tambahan untuk berkas ini'"></p>
+                </div>
+
+                <!-- Disposisi Action Section -->
+                <div class="border-t border-slate-200 pt-5 space-y-4">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-share-nodes text-pupr-blue"></i>
+                        <h4 class="font-bold text-sm text-slate-800">Alur Disposisi & Update Tindak Lanjut</h4>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Update Status Dropdown -->
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold text-slate-600 uppercase tracking-wide">Ubah Status Tindakan</label>
+                            <select x-model="disposisiData.status" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue transition">
+                                <option value="Proses">Dalam Proses</option>
+                                <option value="Disposisi">Terdisposisi</option>
+                                <option value="Selesai">Telah Selesai</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Diteruskan Ke Bidang -->
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold text-slate-600 uppercase tracking-wide">Diteruskan Kepada Bidang</label>
+                            <select x-model="disposisiData.penerima" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue transition">
+                                <option value="">Pilih Bidang Dinas...</option>
+                                <option value="Sekretaris Dinas">Sekretaris Dinas</option>
+                                <option value="Bidang Bina Marga">Bidang Bina Marga</option>
+                                <option value="Bidang Cipta Karya">Bidang Cipta Karya</option>
+                                <option value="Bidang Sumber Daya Air (SDA)">Bidang Sumber Daya Air (SDA)</option>
+                                <option value="Bidang Tata Ruang">Bidang Tata Ruang</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Instruksi Disposisi -->
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold text-slate-600 uppercase tracking-wide">Instruksi / Catatan Disposisi Pimpinan</label>
+                        <textarea x-model="disposisiData.instruksi" rows="2" placeholder="Tulis instruksi khusus (misal: Selesaikan segera, adakan rapat koordinasi dsb)..."
+                                  class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-pupr-blue transition"></textarea>
+                    </div>
+
+                    <!-- Timeline Alur (Mocked History) -->
+                    <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-3">
+                        <p class="text-xs font-bold text-slate-700">Riwayat Perjalanan Berkas</p>
+                        <div class="space-y-3 pl-2.5 border-l-2 border-pupr-blue">
+                            <div class="relative pl-4">
+                                <span class="absolute -left-[16.5px] top-1.5 w-2 h-2 rounded-full bg-pupr-blue"></span>
+                                <p class="text-xs font-bold text-slate-800" x-text="'Registrasi Surat - Oleh Staf Umum'"></p>
+                                <p class="text-[10px] text-slate-500" x-text="formatDate(selectedSurat.tanggalTerima)"></p>
+                            </div>
+                            <template x-if="selectedSurat.disposisiPenerima">
+                                <div class="relative pl-4">
+                                    <span class="absolute -left-[16.5px] top-1.5 w-2 h-2 rounded-full bg-amber-500"></span>
+                                    <p class="text-xs font-bold text-slate-800" x-text="'Didisposisikan ke: ' + selectedSurat.disposisiPenerima"></p>
+                                    <p class="text-[10px] text-slate-600 italic" x-text="'Instruksi: ' + (selectedSurat.disposisiInstruksi || '-')"></p>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom Alert Notification inside details -->
+                <div x-show="toastMessage" class="p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg text-xs font-semibold flex items-center space-x-2 animate-bounce">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span x-text="toastMessage"></span>
+                </div>
+
+                <!-- Modal Actions -->
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-end space-x-2">
+                    <button type="button" @click="showDetailModal = false" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-lg transition">Tutup Detail</button>
+                    <button type="button" @click="saveDisposisi()" class="px-4 py-2 bg-pupr-yellow hover:bg-amber-400 text-pupr-darkBlue font-extrabold text-xs rounded-lg transition shadow-md">Simpan Tindakan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC CONTROLLER -->
+    <script>
+        function puprApp() {
+            return {
+                // Routing State
+                currentPage: 'dashboard',
+                mobileMenuOpen: false,
+
+                // Search & Filter State
+                searchTermMail: '',
+                statusMailFilter: 'All',
+
+                searchFilter: {
+                    keyword: '',
+                    sifat: 'All',
+                    status: 'All',
+                    asal: '',
+                    startDate: '',
+                    endDate: ''
+                },
+
+                // Modal States
+                showAddModal: false,
+                showDetailModal: false,
+                toastMessage: '',
+
+                // Selected Surat for detailed inspection & Action
+                selectedSurat: {},
+                disposisiData: {
+                    status: 'Proses',
+                    penerima: '',
+                    instruksi: ''
+                },
+
+                // Form state for creating new surat
+                newSurat: {
+                    agenda: '',
+                    noSurat: '',
+                    asal: '',
+                    tanggalSurat: '',
+                    tanggalTerima: '',
+                    perihal: '',
+                    sifat: 'Biasa',
+                    lampiran: 0,
+                    status: 'Proses',
+                    keterangan: ''
+                },
+
+                // Mock Data Surat Masuk (PUPR Related)
+                suratList: [
+                    {
+                        id: 1,
+                        agenda: "AGN-PUPR-001",
+                        noSurat: "045.2/210/SETDA/2026",
+                        asal: "Kementerian PUPR Ditjen Bina Marga",
+                        tanggalSurat: "2026-06-15",
+                        tanggalTerima: "2026-06-18",
+                        perihal: "Usulan Alokasi Dana Alokasi Khusus (DAK) Pemeliharaan Jalan Provinsi dan Jembatan Tahun Anggaran Lanjutan.",
+                        sifat: "Penting",
+                        lampiran: 3,
+                        status: "Disposisi",
+                        keterangan: "Diterima melalui ekspedisi kurir Pos Kilat, lampiran dokumen fisik asli.",
+                        disposisiPenerima: "Bidang Bina Marga",
+                        disposisiInstruksi: "Segera lakukan pemetaan prioritas ruas jalan kabupaten/provinsi yang rusak parah."
+                    },
+                    {
+                        id: 2,
+                        agenda: "AGN-PUPR-002",
+                        noSurat: "503/1102-SDA/2026",
+                        asal: "Balai Besar Wilayah Sungai (BBWS)",
+                        tanggalSurat: "2026-06-20",
+                        tanggalTerima: "2026-06-21",
+                        perihal: "Persetujuan Teknis Pembangunan Tanggul Darurat Antisipasi Banjir Sungai Utama Terintegrasi.",
+                        sifat: "Sangat Segera",
+                        lampiran: 1,
+                        status: "Proses",
+                        keterangan: "Pemberitahuan darurat bencana sedimentasi hulu sungai.",
+                        disposisiPenerima: "",
+                        disposisiInstruksi: ""
+                    },
+                    {
+                        id: 3,
+                        agenda: "AGN-PUPR-003",
+                        noSurat: "027/P-CK/252/2026",
+                        asal: "PT. Adhi Karya (Persero) Tbk.",
+                        tanggalSurat: "2026-06-25",
+                        tanggalTerima: "2026-06-26",
+                        perihal: "Laporan Kemajuan Pekerjaan (Progres Fisik 100%) Pembangunan Gedung Olahraga Terpadu Daerah.",
+                        sifat: "Biasa",
+                        lampiran: 5,
+                        status: "Selesai",
+                        keterangan: "Pemeriksaan fisik oleh tim PPHP dijadwalkan ulang.",
+                        disposisiPenerima: "Bidang Cipta Karya",
+                        disposisiInstruksi: "Lakukan review administrasi berkas PHO sebelum penandatanganan serah terima."
+                    },
+                    {
+                        id: 4,
+                        agenda: "AGN-PUPR-004",
+                        noSurat: "005/334/BAPPEDA/2026",
+                        asal: "Bappeda Penelitian Pengembangan",
+                        tanggalSurat: "2026-07-01",
+                        tanggalTerima: "2026-07-02",
+                        perihal: "Undangan Rapat Sinkronisasi Rencana Detail Tata Ruang (RDTR) Koridor Pusat Kota Baru.",
+                        sifat: "Penting",
+                        lampiran: 0,
+                        status: "Selesai",
+                        keterangan: "Rapat direncanakan di aula Bappeda tanggal 10 Juli 2026.",
+                        disposisiPenerima: "Bidang Tata Ruang",
+                        disposisiInstruksi: "Hadir mewakili dinas dan bawa draft peta tata ruang terbaru."
+                    },
+                    {
+                        id: 5,
+                        agenda: "AGN-PUPR-005",
+                        noSurat: "CONF-PUPR-992",
+                        asal: "Badan Pemeriksa Keuangan (BPK) RI",
+                        tanggalSurat: "2026-07-10",
+                        tanggalTerima: "2026-07-12",
+                        perihal: "Pemberitahuan Audit Kepatuhan Penggunaan Anggaran Belanja Modal Sektor Infrastruktur.",
+                        sifat: "Rahasia",
+                        lampiran: 2,
+                        status: "Proses",
+                        keterangan: "Sifat dokumen rahasia negara.",
+                        disposisiPenerima: "",
+                        disposisiInstruksi: ""
+                    }
+                ],
+
+                // Initialize the charts
+                chartObj: null,
+
+                init() {
+                    // Start rendering the Chart.js on window load
+                    this.$nextTick(() => {
+                        this.initChart();
+                    });
+                },
+
+                // Helper to Format Dates beautifully
+                formatDate(dateStr) {
+                    if (!dateStr) return "-";
+                    const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+                    const d = new Date(dateStr);
+                    if (isNaN(d.getTime())) return dateStr;
+                    return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+                },
+
+                // Badge Style Generators
+                getSifatBadge(sifat) {
+                    switch (sifat) {
+                        case 'Penting': return 'bg-red-100 text-red-700 border border-red-200';
+                        case 'Sangat Segera': return 'bg-orange-100 text-orange-700 border border-orange-200';
+                        case 'Rahasia': return 'bg-purple-100 text-purple-700 border border-purple-200';
+                        default: return 'bg-blue-100 text-blue-700 border border-blue-200';
+                    }
+                },
+
+                getStatusBadge(status) {
+                    switch (status) {
+                        case 'Proses': return 'bg-amber-100 text-amber-700 border border-amber-200';
+                        case 'Disposisi': return 'bg-purple-100 text-purple-700 border border-purple-200';
+                        case 'Selesai': return 'bg-green-100 text-green-700 border border-green-200';
+                        default: return 'bg-slate-100 text-slate-700 border border-slate-200';
+                    }
+                },
+
+                // Calculate percentages of Sifat Surat for visual stats
+                calcPct(sifat) {
+                    if (this.suratList.length === 0) return 0;
+                    const count = this.suratList.filter(s => s.sifat === sifat).length;
+                    return Math.round((count / this.suratList.length) * 100);
+                },
+
+                // Filtering Logics for View "Data Surat Masuk"
+                get filteredMailList() {
+                    return this.suratList.filter(s => {
+                        const matchesSearch = s.agenda.toLowerCase().includes(this.searchTermMail.toLowerCase()) || 
+                                              s.noSurat.toLowerCase().includes(this.searchTermMail.toLowerCase()) || 
+                                              s.asal.toLowerCase().includes(this.searchTermMail.toLowerCase()) ||
+                                              s.perihal.toLowerCase().includes(this.searchTermMail.toLowerCase());
+                        
+                        const matchesStatus = this.statusMailFilter === 'All' || s.status === this.statusMailFilter;
+                        
+                        return matchesSearch && matchesStatus;
+                    });
+                },
+
+                // Advanced Filter Logics for View "Pencarian & Filter"
+                get advancedFilteredList() {
+                    return this.suratList.filter(s => {
+                        const kw = this.searchFilter.keyword.toLowerCase();
+                        const matchesKeyword = !kw || 
+                                              s.agenda.toLowerCase().includes(kw) || 
+                                              s.noSurat.toLowerCase().includes(kw) || 
+                                              s.perihal.toLowerCase().includes(kw);
+                        
+                        const matchesSifat = this.searchFilter.sifat === 'All' || s.sifat === this.searchFilter.sifat;
+                        const matchesStatus = this.searchFilter.status === 'All' || s.status === this.searchFilter.status;
+                        
+                        const matchesAsal = !this.searchFilter.asal || s.asal.toLowerCase().includes(this.searchFilter.asal.toLowerCase());
+                        
+                        // Date Ranges
+                        let matchesDate = true;
+                        if (this.searchFilter.startDate) {
+                            matchesDate = matchesDate && (new Date(s.tanggalTerima) >= new Date(this.searchFilter.startDate));
+                        }
+                        if (this.searchFilter.endDate) {
+                            matchesDate = matchesDate && (new Date(s.tanggalTerima) <= new Date(this.searchFilter.endDate));
+                        }
+
+                        return matchesKeyword && matchesSifat && matchesStatus && matchesAsal && matchesDate;
+                    });
+                },
+
+                resetFilters() {
+                    this.searchFilter = {
+                        keyword: '',
+                        sifat: 'All',
+                        status: 'All',
+                        asal: '',
+                        startDate: '',
+                        endDate: ''
+                    };
+                },
+
+                // Dynamic Add-Item Trigger
+                openAddModal() {
+                    // Auto generate next agenda code
+                    const nextNum = this.suratList.length + 1;
+                    const paddedNum = String(nextNum).padStart(3, '0');
+                    
+                    this.newSurat = {
+                        agenda: `AGN-PUPR-${paddedNum}`,
+                        noSurat: '',
+                        asal: '',
+                        tanggalSurat: new Date().toISOString().split('T')[0],
+                        tanggalTerima: new Date().toISOString().split('T')[0],
+                        perihal: '',
+                        sifat: 'Biasa',
+                        lampiran: 0,
+                        status: 'Proses',
+                        keterangan: ''
+                    };
+                    this.showAddModal = true;
+                },
+
+                submitSurat() {
+                    const nextId = Math.max(...this.suratList.map(s => s.id), 0) + 1;
+                    const suratToSubmit = { 
+                        id: nextId, 
+                        ...this.newSurat,
+                        disposisiPenerima: '',
+                        disposisiInstruksi: '' 
+                    };
+                    
+                    this.suratList.unshift(suratToSubmit);
+                    this.showAddModal = false;
+                    this.updateChartData();
+                },
+
+                // View Details
+                viewSuratDetail(surat) {
+                    this.selectedSurat = { ...surat };
+                    this.disposisiData = {
+                        status: surat.status,
+                        penerima: surat.disposisiPenerima || '',
+                        instruksi: surat.disposisiInstruksi || ''
+                    };
+                    this.toastMessage = '';
+                    this.showDetailModal = true;
+                },
+
+                // Save Disposisi / Status Update
+                saveDisposisi() {
+                    // Find original record in index
+                    const idx = this.suratList.findIndex(s => s.id === this.selectedSurat.id);
+                    if (idx !== -1) {
+                        this.suratList[idx].status = this.disposisiData.status;
+                        this.suratList[idx].disposisiPenerima = this.disposisiData.penerima;
+                        this.suratList[idx].disposisiInstruksi = this.disposisiData.instruksi;
+                        
+                        // Sync visual detail state
+                        this.selectedSurat.status = this.disposisiData.status;
+                        this.selectedSurat.disposisiPenerima = this.disposisiData.penerima;
+                        this.selectedSurat.disposisiInstruksi = this.disposisiData.instruksi;
+                        
+                        this.toastMessage = "Tindakan disposisi berhasil diperbarui & disimpan.";
+                        
+                        setTimeout(() => {
+                            this.showDetailModal = false;
+                            this.toastMessage = '';
+                        }, 1200);
+
+                        this.updateChartData();
+                    }
+                },
+
+                // Delete Letter
+                deleteSurat(id) {
+                    // Custom Confirm Modal inside logic (no alert used)
+                    if (confirm("Apakah Anda yakin ingin menghapus data surat masuk ini? Tindakan ini tidak dapat dibatalkan.")) {
+                        this.suratList = this.suratList.filter(s => s.id !== id);
+                        this.updateChartData();
+                    }
+                },
+
+                // Print Report Mock
+                exportReport() {
+                    window.print();
+                },
+
+                // ChartJS Initializer & Update Trigger
+                initChart() {
+                    const ctx = document.getElementById('suratChart').getContext('2d');
+                    
+                    this.chartObj = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul'],
+                            datasets: [
+                                {
+                                    label: 'Surat Masuk Resmi',
+                                    data: [12, 19, 15, 25, 22, 30, this.suratList.length],
+                                    borderColor: '#0F2C59',
+                                    backgroundColor: 'rgba(15, 44, 89, 0.1)',
+                                    fill: true,
+                                    tension: 0.4,
+                                    borderWidth: 3,
+                                    pointBackgroundColor: '#FFC436',
+                                    pointBorderColor: '#071A30',
+                                    pointBorderWidth: 2,
+                                    pointRadius: 5
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    grid: {
+                                        color: '#f1f5f9'
+                                    }
+                                },
+                                x: {
+                                    grid: {
+                                        display: false
+                                    }
+                                }
+                            }
+                        }
+                    });
+                },
+
+                updateChartData() {
+                    if (this.chartObj) {
+                        // Dynamically update the last item representing the live list size
+                        this.chartObj.data.datasets[0].data[6] = this.suratList.length;
+                        this.chartObj.update();
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
